@@ -4,9 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "pnpm run generate-thumbnails && next dev -H 0.0.0.0",
-    "build": "pnpm run generate-thumbnails && next build",
+    "build": "pnpm run lint && pnpm run generate-thumbnails && next build",
     "start": "next start",
-    "lint": "eslint",
+    "lint": "eslint --max-warnings=0",
     "typecheck": "tsc --noEmit",
     "generate-thumbnails": "tsx scripts/generate-thumbnails.ts",
     "test": "vitest",

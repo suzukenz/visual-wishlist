@@ -90,21 +90,6 @@ public/pictures/              # 画像配置フォルダ
 data/order.json               # 順序データ保存ファイル
 ```
 
-## Development Standards
-
-実装方針は [AGENTS.md](./AGENTS.md) を参照してください。
-
-### 重要な開発ルール
-
-実装完了後は、必ず以下のチェックを実行してください:
-
-```bash
-pnpm run typecheck  # 型チェック
-pnpm run lint       # 静的解析
-```
-
-すべてのチェックに合格してからコミットしてください。
-
 ## 開発
 
 ### スクリプト
