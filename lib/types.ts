@@ -1,4 +1,9 @@
 /**
+ * イベント種別（クリスマス / 誕生日）
+ */
+export type OccasionId = 'christmas' | 'birthday'
+
+/**
  * 画像のエンティティ
  */
 export interface Picture {
@@ -34,14 +39,36 @@ export interface PictureOrder {
 
   /** データフォーマットバージョン */
   version: string
+
+  /** 「これをお願いする！」で選んだ画像のファイル名 */
+  selectedFilename?: string | null
+
+  /** 現在のイベント種別 */
+  occasion?: OccasionId
+}
+
+/**
+ * 画面描画用のウィッシュリスト状態
+ */
+export interface WishlistState {
+  pictures: Picture[]
+  selectedFilename: string | null
+  occasion: OccasionId
+  lastUpdated: string
 }
 
 /**
  * API: PUT /api/order のリクエストボディ
  */
 export interface UpdateOrderRequest {
-  /** ファイル名の配列(新しい順序) */
-  filenames: string[]
+  /** ファイル名の配列(新しい順序)。省略時は既存の順序を維持 */
+  filenames?: string[]
+
+  /** 選択されたプレゼントのファイル名。nullで解除、undefinedで現状維持 */
+  selectedFilename?: string | null
+
+  /** イベント種別。undefinedで現状維持 */
+  occasion?: OccasionId
 }
 
 /**

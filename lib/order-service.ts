@@ -1,6 +1,8 @@
 import { readFile, writeFile, mkdir } from 'fs/promises'
 import { join } from 'path'
-import type { PictureOrder, Picture } from './types'
+import { getAllImagesWithoutOrder } from './image-service'
+import { DEFAULT_OCCASION, isOccasionId } from './occasions'
+import type { OccasionId, Picture, PictureOrder, UpdateOrderRequest, WishlistState } from './types'
 
 /**
  * 順序データファイルのパス
@@ -30,7 +32,11 @@ export async function loadOrder(): Promise<PictureOrder> {
       order.version = CURRENT_VERSION
     }
 
-    return order
+    return {
+      ...order,
+      selectedFilename: typeof order.selectedFilename === 'string' ? order.selectedFilename : null,
+      occasion: isOccasionId(order.occasion) ? order.occasion : DEFAULT_OCCASION,
+    }
   } catch {
     // ファイルが存在しない、または不正なJSONの場合はデフォルトを返す
     console.log('No existing order.json found. Creating new order.')
@@ -38,6 +44,8 @@ export async function loadOrder(): Promise<PictureOrder> {
       version: CURRENT_VERSION,
       lastUpdated: new Date().toISOString(),
       pictures: [],
+      selectedFilename: null,
+      occasion: DEFAULT_OCCASION,
     }
   }
 }
@@ -56,6 +64,8 @@ export async function saveOrder(order: PictureOrder): Promise<void> {
   // lastUpdatedを現在時刻に更新
   const updatedOrder: PictureOrder = {
     ...order,
+    selectedFilename: order.selectedFilename ?? null,
+    occasion: isOccasionId(order.occasion) ? order.occasion : DEFAULT_OCCASION,
     lastUpdated: new Date().toISOString(),
     version: CURRENT_VERSION,
   }
@@ -97,7 +107,8 @@ export function mergeImagesWithOrder(
 
   // 新規画像を末尾に追加
   const newPictures = Array.from(currentPicturesMap.values())
-  const maxOrder = existingPictures.length > 0 ? Math.max(...existingPictures.map((p) => p.order)) : -1
+  const maxOrder =
+    existingPictures.length > 0 ? Math.max(...existingPictures.map((p) => p.order)) : -1
   const newPicturesWithOrder = newPictures.map((pic, index) => ({
     ...pic,
     order: maxOrder + 1 + index,
@@ -110,4 +121,133 @@ export function mergeImagesWithOrder(
   mergedPictures.sort((a, b) => a.order - b.order)
 
   return mergedPictures
+}
+
+/**
+ * 選択中のファイル名が現在の画像リストに存在するか検証し、正規化する
+ */
+export function resolveSelectedFilename(
+  pictures: Picture[],
+  selectedFilename?: string | null
+): string | null {
+  if (!selectedFilename) {
+    return null
+  }
+  return pictures.some((picture) => picture.filename === selectedFilename) ? selectedFilename : null
+}
+
+/**
+ * 画面描画用のウィッシュリスト状態を一括取得する（サーバーサイド用）
+ */
+export async function getWishlistState(): Promise<WishlistState> {
+  const [currentPictures, savedOrder] = await Promise.all([
+    getAllImagesWithoutOrder(),
+    loadOrder(),
+  ])
+
+  const pictures = mergeImagesWithOrder(currentPictures, savedOrder)
+  const selectedFilename = resolveSelectedFilename(pictures, savedOrder.selectedFilename)
+  const occasion: OccasionId = isOccasionId(savedOrder.occasion)
+    ? savedOrder.occasion
+    : DEFAULT_OCCASION
+
+  return {
+    pictures,
+    selectedFilename,
+    occasion,
+    lastUpdated: savedOrder.lastUpdated,
+  }
+}
+
+export type OrderUpdateResult =
+  | { ok: true; order: PictureOrder }
+  | { ok: false; error: string; message: string }
+
+/**
+ * 更新リクエストを検証し、保存用の新しいPictureOrderを構築する
+ */
+export function buildUpdatedOrder(
+  currentPictures: Picture[],
+  savedOrder: PictureOrder,
+  update: UpdateOrderRequest
+): OrderUpdateResult {
+  const currentPicturesMap = new Map(currentPictures.map((picture) => [picture.filename, picture]))
+
+  let updatedPictures: Picture[]
+  if (update.filenames !== undefined) {
+    if (!Array.isArray(update.filenames)) {
+      return {
+        ok: false,
+        error: 'Invalid request',
+        message: 'filenames must be an array',
+      }
+    }
+
+    const invalidFilenames = update.filenames.filter(
+      (filename) => !currentPicturesMap.has(filename)
+    )
+    if (invalidFilenames.length > 0) {
+      return {
+        ok: false,
+        error: 'Invalid filenames',
+        message: `One or more filenames do not exist: ${invalidFilenames.join(', ')}`,
+      }
+    }
+
+    updatedPictures = update.filenames.map((filename, index) => ({
+      ...currentPicturesMap.get(filename)!,
+      order: index,
+    }))
+  } else {
+    updatedPictures = mergeImagesWithOrder(currentPictures, savedOrder).map((picture, index) => ({
+      ...picture,
+      order: index,
+    }))
+  }
+
+  let nextSelectedFilename: string | null
+  if (update.selectedFilename !== undefined) {
+    if (update.selectedFilename !== null) {
+      if (
+        typeof update.selectedFilename !== 'string' ||
+        !currentPicturesMap.has(update.selectedFilename)
+      ) {
+        return {
+          ok: false,
+          error: 'Invalid selectedFilename',
+          message: `selectedFilename does not exist: ${String(update.selectedFilename)}`,
+        }
+      }
+      nextSelectedFilename = update.selectedFilename
+    } else {
+      nextSelectedFilename = null
+    }
+  } else {
+    nextSelectedFilename = resolveSelectedFilename(updatedPictures, savedOrder.selectedFilename)
+  }
+
+  let nextOccasion: OccasionId
+  if (update.occasion !== undefined) {
+    if (!isOccasionId(update.occasion)) {
+      return {
+        ok: false,
+        error: 'Invalid occasion',
+        message: `Unsupported occasion: ${String(update.occasion)}`,
+      }
+    }
+    nextOccasion = update.occasion
+  } else {
+    nextOccasion = isOccasionId(savedOrder.occasion) ? savedOrder.occasion : DEFAULT_OCCASION
+  }
+
+  return {
+    ok: true,
+    order: {
+      version: CURRENT_VERSION,
+      lastUpdated: new Date().toISOString(),
+      pictures: updatedPictures,
+      selectedFilename: nextSelectedFilename,
+      occasion: nextOccasion,
+    },
+  }
 }

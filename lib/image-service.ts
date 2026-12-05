@@ -134,8 +134,8 @@ export async function getAllImagesWithoutOrder(): Promise<Picture[]> {
 
       return {
         filename,
-        path: `/pictures/${filename}`,
-        thumbnailPath: `/pictures/thumbnails/${thumbnailFilename}`,
+        path: `/pictures/${encodeURIComponent(filename)}`,
+        thumbnailPath: `/pictures/thumbnails/${encodeURIComponent(thumbnailFilename)}`,
         order: index,
         metadata,
       }
