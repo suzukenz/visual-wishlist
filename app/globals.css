@@ -112,6 +112,10 @@ dialog.wish-dialog {
   transition-behavior: allow-discrete;
 }
 
+dialog.wish-dialog-wide {
+  width: min(94vw, 680px);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   dialog.wish-dialog {
     transform: translateY(12px) scale(0.92);
