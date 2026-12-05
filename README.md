@@ -26,7 +26,7 @@ PCの指定フォルダに配置された画像をスマートフォンでドラ
 
 ## セットアップ
 
-詳細なセットアップ手順は [quickstart.md](./specs/001-toy-priority-sorting/quickstart.md) を参照してください。
+Node.js 20.9.0 以上と pnpm が必要です。
 
 ### クイックスタート
 
@@ -92,7 +92,7 @@ data/order.json               # 順序データ保存ファイル
 
 ## Development Standards
 
-このプロジェクトは、明確な開発原則に基づいて構築されています。詳細は [Project Constitution](.specify/memory/constitution.md) を参照してください。
+実装方針は [AGENTS.md](./AGENTS.md) を参照してください。
 
 ### 重要な開発ルール
 
@@ -155,14 +155,6 @@ pnpm run generate-thumbnails
 - サポートされる形式(.jpg, .jpeg, .png, .gif, .webp)を使用しているか確認
 - `pnpm run generate-thumbnails` を実行したか確認
 
-詳細なトラブルシューティングは [quickstart.md](./specs/001-toy-priority-sorting/quickstart.md) を参照してください。
-
 ## ライセンス
 
 このプロジェクトはプライベートです。
-
-## リンク
-
-- [仕様書](./specs/001-toy-priority-sorting/spec.md)
-- [実装計画](./specs/001-toy-priority-sorting/plan.md)
-- [クイックスタート](./specs/001-toy-priority-sorting/quickstart.md)

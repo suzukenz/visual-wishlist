@@ -11,6 +11,16 @@ pnpm run lint       # ESLintによる静的解析
 
 ## Implementation Policies
 
+### Type Safety
+
+- 型定義と関数の引数・戻り値には型を明示する。`any` の使用は禁止。
+
+### Minimal Implementation
+
+- 現在の要件に必要な実装に絞り、設計パターンは採用する理由が明確な場合に使う。
+- 新しい依存関係は既存の手段で解決できない場合に追加する。
+- 同じ処理が 3 回以上現れたら抽象化を検討する。
+
 ### React useEffect Policy
 
 useEffect must be used only for synchronizing with the external world —
@@ -30,12 +40,3 @@ Principles
 2. Handle user actions in event handlers, not in effects.
 3. Keep effects only for real side effects that touch external systems.
 4. Whenever you write a useEffect, add a short comment explaining what external resource it synchronizes with.
-
-## Active Technologies
-
-- TypeScript 5, Node.js (Next.js 16.0.1が要求) + Next.js 16.0.1, React 19.2.0, Tailwind CSS 4 (001-toy-priority-sorting)
-- ファイルシステム(画像ファイル + JSONファイルで順序管理) (001-toy-priority-sorting)
-
-## Recent Changes
-
-- 001-toy-priority-sorting: Added TypeScript 5, Node.js (Next.js 16.0.1が要求) + Next.js 16.0.1, React 19.2.0, Tailwind CSS 4
